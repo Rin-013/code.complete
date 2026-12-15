@@ -1,0 +1,2 @@
+# Contributing
+Fork, create a focused branch, run npm test and npm run compile, and submit a PR with a description and test evidence. Prefer small changes and native editor APIs. Follow AGENTS.md. Never include credentials, private code or real customer data in fixtures. Report security concerns privately to the maintainer rather than publishing exploit details. Contributions are licensed under Apache-2.0.

@@ -1,0 +1,6 @@
+src/**
+tests/**
+.vscode/**
+.github/**
+node_modules/**
+tsconfig.json

@@ -4,3 +4,11 @@ tests/**
 .github/**
 node_modules/**
 tsconfig.json
+
+out/tests/**
+.vscode-test/**
+**/.DS_Store
+AGENTS.md
+package-lock.json
+scripts/**
+.gitignore

@@ -4,10 +4,14 @@
 
 Code.Complete is a VS Code proofreader. It flags potential bugs in Problems, explains each finding and offers a one-line Quick Fix. You review the change before it touches your file.
 
+**[Download Code.Complete 0.9.0 for VS Code](https://github.com/Rin-013/code.complete/releases/download/v0.9.0/code-complete-0.9.0.vsix)** · [Release notes](https://github.com/Rin-013/code.complete/releases/tag/v0.9.0)
+
+This open-source preview requires VS Code 1.95+ and a model server. The installer contains the extension only. You can use [Ollama](https://ollama.com/download) locally or configure an OpenAI-compatible endpoint. No source build or Marketplace account is required.
+
 ## Get started
 
-1. In VS Code 1.95 or later, run **Extensions: Install from VSIX…** and select the package. For development, follow the build steps below.
-2. Start a trusted Ollama server that supports structured JSON output. For the tested configuration, run `ollama pull qwen2.5-coder:3b` and use `qwen2.5-coder:3b` as the model. In User Settings, set **Code Complete › Model** to the exact name from `ollama list`. The default endpoint is `http://127.0.0.1:11434`.
+1. Download the `.vsix` file above. In VS Code, open the Command Palette with Ctrl+Shift+P (Cmd+Shift+P on macOS), run **Extensions: Install from VSIX…** and select the downloaded file.
+2. Install and start Ollama for local use. For the tested configuration, run `ollama pull qwen2.5-coder:3b` and use `qwen2.5-coder:3b` as the model. In User Settings, set **Code Complete › Model** to the exact name from `ollama list`. The default endpoint is `http://127.0.0.1:11434`.
 3. Open a trusted window and try an untitled Python document with this example.
 
    ```python

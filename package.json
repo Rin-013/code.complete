@@ -2,7 +2,7 @@
   "name": "code-complete",
   "displayName": "Code.Complete",
   "description": "Review code in VS Code with local or OpenAI-compatible models and approve each correction.",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "publisher": "rin-013",
   "license": "Apache-2.0",
   "engines": {
@@ -188,5 +188,13 @@
   "categories": [
     "Linters",
     "Education"
+  ],
+  "icon": "media/icon.png",
+  "keywords": [
+    "proofreading",
+    "code review",
+    "ollama",
+    "local AI",
+    "quick fix"
   ]
 }

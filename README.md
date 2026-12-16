@@ -1,12 +1,22 @@
+<img align="right" src="media/icon.png" width="96" height="96" alt="Code.Complete logo">
+
 # Code.Complete
+
+[![CI](https://github.com/Rin-013/code.complete/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Rin-013/code.complete/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-176a80)](LICENSE)
+[![VS Code](https://img.shields.io/badge/VS_Code-1.95%2B-007ACC)](https://code.visualstudio.com/)
 
 **Write code. Not prompts.**
 
-Code.Complete is a VS Code proofreader. It flags potential bugs in Problems, explains each finding and offers a one-line Quick Fix. You review the change before it touches your file.
+Code.Complete is an AI proofreader for VS Code. It flags a possible bug, explains why it matters, and shows a one-line fix. You decide whether to apply it.
 
-**[Download Code.Complete 0.9.0 for VS Code](https://github.com/Rin-013/code.complete/releases/download/v0.9.0/code-complete-0.9.0.vsix)** · [Release notes](https://github.com/Rin-013/code.complete/releases/tag/v0.9.0)
+**[Download the VSIX](https://github.com/Rin-013/code.complete/releases/download/v0.9.1/code-complete-0.9.1.vsix)** · [TypeScript demo](#typescript-demo) · [Setup](#get-started) · [Privacy](PRIVACY.md) · [Changelog](CHANGELOG.md)
 
-This open-source preview requires VS Code 1.95+ and a model server. The installer contains the extension only. You can use [Ollama](https://ollama.com/download) locally or configure an OpenAI-compatible endpoint. No source build or Marketplace account is required.
+Requires VS Code 1.95+ and a separate model server. Run [Ollama](https://ollama.com/download) locally or use an OpenAI-compatible endpoint. Remote access and automatic reviews are off by default.
+
+![VS Code flags a Python function that checks for odd numbers instead of even ones. The developer previews the correction and approves changing the comparison from 1 to 0.](media/review.gif)
+
+*Recorded in VS Code with a sample model response. [Quick Fix screenshot](media/quick-fix.png) · [Confirmation screenshot](media/preview.png)*
 
 ## Get started
 
@@ -24,6 +34,23 @@ This open-source preview requires VS Code 1.95+ and a model server. The installe
 
 The status bar shows progress and results. Click while waiting or reviewing to cancel. **Code.Complete: Clear Suggestions** removes findings for the active document. If an automatic review fails, run a manual review for the error message.
 
+## TypeScript demo
+
+A calendar merges overlapping bookings. The room is reserved from 9 to 12, but a second meeting from 10 to 11 makes the scheduler show the last hour as free. Can you spot why?
+
+![Code.Complete highlights the assignment that shortens a booking. The developer previews a fix using Math.max and approves it in VS Code.](media/merge-bookings.gif)
+
+The loop overwrites the end of the current booking every time it finds an overlap. Keeping the later of the two end times preserves the whole reservation.
+
+| Run | Merged bookings |
+| --- | --- |
+| Before | `[[9, 11], [14, 16]]` |
+| After | `[[9, 12], [14, 16]]` |
+
+[Try the intentionally buggy TypeScript example](examples/merge-bookings.ts) · [View the correction as a still image](media/merge-bookings-preview.png)
+
+*The recording uses a sample model response. The results above come from running the example before and after applying the fix.*
+
 ## Review and personalize
 
 Open **Explorer → Code.Complete** to see the active file’s findings. Select a line to preview the explanation and correction. The close icon or **Dismiss suggestion** Quick Fix removes only that finding for this review. Canceling a preview leaves it available. Changes to the document invalidate the review.
@@ -40,6 +67,10 @@ Open **Explorer → Code.Complete** to see the active file’s findings. Select 
 - **Credentials** are optional. Configure the endpoint first, then run **Code.Complete: Set API Key**. Re-enter keys from the earlier prototype. Keys are now specific to the endpoint. Enter an empty value to remove the current key.
 
 Manual requests include the entire active buffer. Both modes include unsaved edits. Review the [privacy notes](PRIVACY.md) before enabling automatic or remote access. Review inputs above 20,000 UTF-16 units are skipped. Models can miss bugs or suggest incorrect fixes. The extension performs no repository indexing or autonomous edits.
+
+## Feedback
+
+[Report a missed bug or incorrect suggestion](https://github.com/Rin-013/code.complete/issues/new?template=suggestion.md) with a short, invented example. Include what you expected the code to do. GitHub issues are public, so leave out private code, credentials and endpoint URLs.
 
 ## Development
 

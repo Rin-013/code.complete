@@ -13,7 +13,8 @@
 
 ## Before public 1.0
 
-- [ ] Verify hosted CI on all three operating systems and keyboard/screen-reader behavior.
-- [ ] Check native cancel and approval in a regular VS Code window.
+- [x] Verify hosted CI on Windows, Linux and macOS.
+- [ ] Check screen-reader behavior.
+- [x] Verify keyboard cancellation and approval with the installed VSIX in a regular VS Code window using a sample response.
 - [ ] Review false positives against a larger independent corpus.
 - [ ] Complete release security review, confirm Marketplace publisher and naming availability, and authorize publication.

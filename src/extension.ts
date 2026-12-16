@@ -2,15 +2,13 @@ import { confirmCorrection } from './preview';
 import { signatures } from './imports';
 import * as vscode from 'vscode';
 import { Config, endpoint, keyName, review, ReviewError } from './providers';
-import { applyWithApproval, validate, Suggestion } from './suggestions';
+import { applyWithApproval, validate } from './suggestions';
 import { canSchedule, delayUntilReview, maxLength, reviewRange } from './policy';
 
+import { Findings, Snapshot } from './sidebar';
+import { Preferences, Style } from './memory';
+import { registerCompletion } from './completion';
 type Document = vscode.TextDocument;
-interface Snapshot {
-  id: number;
-  version: number;
-  suggestions: Suggestion[];
-}
 const settings = () => vscode.workspace.getConfiguration('codeComplete');
 const active = () => vscode.window.activeTextEditor?.document;
 const supported = (doc: Document) =>
@@ -48,6 +46,15 @@ export function activate(context: vscode.ExtensionContext) {
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 10);
   const snapshots = new Map<Document, Snapshot>();
   const messages = new Map<Document, string>();
+  const memoryEnabled = () => settings().get<boolean>('memory', false);
+  const preferences = new Preferences(context.workspaceState, memoryEnabled);
+  const stopCompletion = registerCompletion(context, () => configuration(true));
+  const findings = new Findings(() => {
+    const doc = active();
+    const snap = doc && snapshots.get(doc);
+    return doc && snap?.version === doc.version ? snap : undefined;
+  });
+  const tree = vscode.window.createTreeView('codeComplete.findings', { treeDataProvider: findings });
   let nextId = 0;
   let pending: { doc: Document; controller: AbortController; automatic: boolean } | undefined;
   let queued: { doc: Document; timer: NodeJS.Timeout } | undefined;
@@ -55,6 +62,15 @@ export function activate(context: vscode.ExtensionContext) {
 
   function refresh() {
     const doc = active();
+    findings.refresh();
+    tree.message =
+      !doc || !supported(doc)
+        ? 'Open a file in a trusted window.'
+        : pending?.doc === doc
+          ? 'Reviewing…'
+          : queued?.doc === doc
+            ? 'Waiting for edits to pause…'
+            : (messages.get(doc) ?? 'Review the active file to see suggestions.');
     if (!doc || !supported(doc)) return status.hide();
     const busy = pending?.doc === doc;
     const label = busy
@@ -123,6 +139,7 @@ export function activate(context: vscode.ExtensionContext) {
   async function run(doc: Document, line?: number) {
     const automatic = line !== undefined;
     if (!supported(doc)) return;
+    stopCompletion();
     cancel();
     invalidate(doc);
     const version = doc.version;
@@ -152,7 +169,14 @@ export function activate(context: vscode.ExtensionContext) {
       const imports = await importContext(doc, code, config, controller.signal, first);
       if (controller.signal.aborted || doc.isClosed || doc.version !== version) return;
       if (automatic) lastAuto = Date.now();
-      const raw = await review(config, code, doc.languageId, controller.signal, imports);
+      const raw = await review(
+        config,
+        code,
+        doc.languageId,
+        controller.signal,
+        imports,
+        preferences.instruction(doc.languageId),
+      );
       if (controller.signal.aborted || doc.isClosed || doc.version !== version) return;
       const suggestions = validate(raw, code.split(/\r\n|\n|\r/)).map((s) => ({
         ...s,
@@ -201,6 +225,66 @@ export function activate(context: vscode.ExtensionContext) {
     { dispose: () => cancel() },
     diagnostics,
     status,
+    tree,
+    findings,
+    vscode.commands.registerCommand('codeComplete.preferences', async () => {
+      const language = active()?.languageId;
+      if (!language) return;
+      if (!memoryEnabled())
+        return vscode.window.showInformationMessage(
+          'Enable Code.Complete › Memory to save preferences for this workspace.',
+        );
+      const p = preferences.read(language);
+      const choices: { label: string; style: Style }[] = [
+        { label: 'Standard', style: 'standard' },
+        { label: 'Concise explanations', style: 'concise' },
+        { label: 'Teach with examples', style: 'teaching' },
+        { label: 'Smallest correct edits', style: 'minimal' },
+      ];
+      const choice = await vscode.window.showQuickPick(choices, {
+        title: language + ' · ' + p.style + ' · ' + p.accepted + ' accepted · ' + p.dismissed + ' dismissed',
+        placeHolder: preferences.instruction(language) || 'Choose a review preference for this language',
+      });
+      if (choice) await preferences.choose(language, choice.style);
+    }),
+    vscode.commands.registerCommand('codeComplete.resetMemory', async () => {
+      if (
+        (await vscode.window.showWarningMessage(
+          'Clear all Code.Complete preferences and feedback in this workspace?',
+          { modal: true },
+          'Clear',
+        )) === 'Clear'
+      )
+        await preferences.reset();
+    }),
+    vscode.commands.registerCommand(
+      'codeComplete.dismiss',
+      async (source: number | vscode.TreeItem, line?: number) => {
+        const doc = active();
+        if (!doc) return;
+        const snapshot = snapshots.get(doc);
+        const [id, target] = typeof source === 'number' ? [source, line] : (source?.command?.arguments ?? []);
+        if (
+          !snapshot ||
+          snapshot.id !== id ||
+          snapshot.version !== doc.version ||
+          !snapshot.suggestions.some((s) => s.line === target)
+        )
+          return;
+        const suggestions = snapshot.suggestions.filter((s) => s.line !== target);
+        snapshots.set(doc, { ...snapshot, suggestions });
+        diagnostics.set(
+          doc.uri,
+          (diagnostics.get(doc.uri) ?? []).filter((d) => d.range.start.line !== target),
+        );
+        messages.set(
+          doc,
+          suggestions.length ? suggestions.length + ' remaining' : 'All suggestions dismissed',
+        );
+        refresh();
+        await preferences.record(doc.languageId, 'dismissed');
+      },
+    ),
     vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
       if (!contentChanges.length) return;
       invalidate(document);
@@ -218,7 +302,10 @@ export function activate(context: vscode.ExtensionContext) {
       diagnostics.clear();
       cancel();
     }),
-    vscode.commands.registerCommand('codeComplete.cancel', () => cancel()),
+    vscode.commands.registerCommand('codeComplete.cancel', () => {
+      stopCompletion();
+      cancel();
+    }),
     vscode.commands.registerCommand('codeComplete.clear', () => {
       const doc = active();
       if (doc) invalidate(doc);
@@ -249,6 +336,7 @@ export function activate(context: vscode.ExtensionContext) {
           'Model: ' + (c.model || 'not set'),
           'Automatic review: ' +
             (eligible(doc) ? 'up to 40 lines on either side of an edit' : 'off or unavailable'),
+          'Review preference: ' + (preferences.instruction(doc.languageId) || 'default'),
           'Check the buffer for secrets before reviewing.',
         ].join('\n'),
       });
@@ -287,7 +375,7 @@ export function activate(context: vscode.ExtensionContext) {
           if (!snapshot || snapshot.version !== doc.version) return [];
           return snapshot.suggestions
             .filter((s) => s.line >= range.start.line && s.line <= range.end.line)
-            .map((s) => {
+            .flatMap((s) => {
               const action = new vscode.CodeAction(
                 'Code.Complete: Preview correction',
                 vscode.CodeActionKind.QuickFix,
@@ -297,7 +385,16 @@ export function activate(context: vscode.ExtensionContext) {
                 title: 'Review correction',
                 arguments: [snapshot.id, s.line],
               };
-              return action;
+              const dismiss = new vscode.CodeAction(
+                'Code.Complete: Dismiss suggestion',
+                vscode.CodeActionKind.QuickFix,
+              );
+              dismiss.command = {
+                command: 'codeComplete.dismiss',
+                title: 'Dismiss suggestion',
+                arguments: [snapshot.id, s.line],
+              };
+              return [action, dismiss];
             });
         },
       },
@@ -321,6 +418,7 @@ export function activate(context: vscode.ExtensionContext) {
         () => confirmCorrection(s),
         () => editor.edit((edit) => edit.replace(doc.lineAt(line).range, s.replacement)),
       );
+      if (applied) await preferences.record(doc.languageId, 'accepted');
       if (applied === false) {
         void vscode.window.showWarningMessage('Correction could not be applied. Review the file again.');
       }

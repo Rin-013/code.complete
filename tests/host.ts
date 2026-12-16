@@ -27,6 +27,10 @@ export async function run() {
     let body = '';
     for await (const chunk of req) body += chunk;
     const payload = JSON.parse(JSON.parse(body).messages[1].content);
+    if ('source' in payload) {
+      res.end(JSON.stringify({ message: { content: JSON.stringify({ suffix: '42' }) } }));
+      return;
+    }
     requests.push(Object.values(payload.lines).join('\n'));
     contexts.push(payload.signatures);
     await wait(delay);
@@ -147,6 +151,34 @@ export async function run() {
     );
     assert.equal(requests[7].split('\n').length, 81);
     assert.ok(!requests[7].includes('hidden'));
+    await config.update('autoReview', false, true);
+    await config.update('memory', true, true);
+    await vscode.window.showTextDocument(doc);
+    await execute('codeComplete.review');
+    await until(() => count() === 1);
+    const choices = await execute<vscode.CodeAction[]>(
+      'vscode.executeCodeActionProvider',
+      doc.uri,
+      doc.lineAt(0).range,
+    );
+    const dismiss = choices.find((a) => a.command?.command === 'codeComplete.dismiss')?.command;
+    assert.ok(dismiss);
+    await execute(dismiss.command, ...dismiss.arguments!);
+    await until(() => count() === 0);
+    await execute('codeComplete.findings.focus');
+    await execute('workbench.action.focusActiveEditorGroup');
+    await config.update('completion', true, true);
+    const target = await vscode.workspace.openTextDocument(vscode.Uri.file(join(folder, 'completion.py')));
+    const targetEditor = await vscode.window.showTextDocument(target);
+    const end = target.lineAt(0).range.end;
+    targetEditor.selection = new vscode.Selection(end, end);
+    await wait(200);
+    await execute('codeComplete.complete');
+    await wait(300);
+    assert.equal(target.getText(), 'x = ');
+    await execute('editor.action.inlineSuggest.commit');
+    await until(() => target.getText() === 'x = 42');
+    console.log('Sidebar, dismiss and inline completion verified');
     if (process.env.CC_TEST_MODEL) {
       await config.update('endpoint', process.env.CC_TEST_URL ?? 'http://127.0.0.1:11434', true);
       await config.update('allowRemote', false, true);

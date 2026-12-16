@@ -6,7 +6,7 @@ export function confirmCorrection(s: Suggestion): Thenable<string | undefined> {
     'Apply this correction?',
     {
       modal: true,
-      detail: 'Before: ' + s.original + '\nAfter: ' + s.replacement,
+      detail: s.explanation + '\n\nBefore: ' + s.original + '\nAfter: ' + s.replacement,
     },
     'Apply',
   );

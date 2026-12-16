@@ -9,3 +9,9 @@ Automatic review is off by default. Enabling it applies across trusted windows. 
 Optional imported signatures are restricted to loopback. When enabled, the extension queries editor language services for up to four direct call signatures. Labels may include identifiers and type names from other files. The extension filters out quoted strings, defaults and path separators and omits documentation. These filters cannot guarantee a label contains no secrets. The context inspector previews signatures for manual review.
 
 OpenAI-compatible keys use VS Code SecretStorage and are scoped to the normalized request URL. Set API Key with empty input removes the current endpoint's key. Setting or clearing a key also removes the legacy shared key. Ollama requests omit credentials. Cancellation stops local processing but cannot retract previously transmitted text.
+
+## Optional features
+
+Memory is disabled by default. Enabling it stores a preference and two counters per language in VS Code workspace state. The extension stores no snippets, file paths, model responses or timestamps in this memory. The selected instruction and, when applicable, a request for stronger evidence accompany reviews, including permitted remote reviews. Counts remain local. Disabling memory stops its use. Reset Workspace Memory deletes all these profiles in the current workspace.
+
+Complete Current Line is separately disabled by default. When enabled and manually invoked, it sends the language and at most the previous 2,000 UTF-16 units across up to 20 lines, including unsaved text, to the loopback provider. It excludes untitled buffers and the same sensitive filename patterns as automatic review. The model may still see secrets in ordinary files. The native inline completion is inserted only when accepted.

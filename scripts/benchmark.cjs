@@ -7,28 +7,76 @@ const config = {
   base: process.argv[3] || 'http://127.0.0.1:11434',
   model: process.argv[2] || 'qwen2.5-coder:3b',
 };
-const cases = [
-  ['parity', 'python', 'def is_even(n):', '    return n % 2 == 1', '    return n % 2 == 0'],
-  ['addition', 'javascript', 'function add(a, b) {', '  return a - b;', '  return a + b;', '\n}'],
-  ['last item', 'python', 'def last(items):', '    return items[len(items)]', '    return items[-1]'],
+const validation = [
   [
-    'comparison',
+    'minutes',
+    'python',
+    'def minutes_to_seconds(minutes):',
+    '    return minutes / 60',
+    '    return minutes * 60',
+  ],
+  ['first', 'python', 'def first(items):', '    return items[1]', '    return items[0]'],
+  [
+    'discount',
+    'python',
+    'def apply_discount(price, fraction):',
+    '    return price * (1 + fraction)',
+    '    return price * (1 - fraction)',
+  ],
+  ['empty', 'python', 'def is_empty(items):', '    return len(items) > 0', '    return len(items) == 0'],
+  ['maximum', 'python', 'def larger(a, b):', '    return min(a, b)', '    return max(a, b)'],
+  [
+    'average',
+    'javascript',
+    'function average(a, b) {',
+    '  return a + b / 2;',
+    '  return (a + b) / 2;',
+    '\n}',
+  ],
+  ['product', 'javascript', 'function multiply(a, b) {', '  return a + b;', '  return a * b;', '\n}'],
+  ['boolean', 'javascript', 'function negate(flag) {', '  return flag;', '  return !flag;', '\n}'],
+  [
+    'length',
     'typescript',
-    'function isPositive(n: number) {',
-    '  return n < 0;',
-    '  return n > 0;',
+    'function count(items: string[]) {',
+    '  return items.length - 1;',
+    '  return items.length;',
     '\n}',
   ],
   [
-    'import',
+    'sum',
     'typescript',
-    'import { format } from "./utils";',
-    'format(42, "USD");',
-    'format("USD", 42);',
-    '',
-    ['format(currency: string, amount: number): string'],
+    'function sum(xs: number[]) {',
+    '  return xs.reduce((a,b) => a+b, 1);',
+    '  return xs.reduce((a,b) => a+b, 0);',
+    '\n}',
   ],
 ];
+const cases =
+  process.argv[4] === 'validation'
+    ? validation
+    : [
+        ['parity', 'python', 'def is_even(n):', '    return n % 2 == 1', '    return n % 2 == 0'],
+        ['addition', 'javascript', 'function add(a, b) {', '  return a - b;', '  return a + b;', '\n}'],
+        ['last item', 'python', 'def last(items):', '    return items[len(items)]', '    return items[-1]'],
+        [
+          'comparison',
+          'typescript',
+          'function isPositive(n: number) {',
+          '  return n < 0;',
+          '  return n > 0;',
+          '\n}',
+        ],
+        [
+          'import',
+          'typescript',
+          'import { format } from "./utils";',
+          'format(42, "USD");',
+          'format("USD", 42);',
+          '',
+          ['format(currency: string, amount: number): string'],
+        ],
+      ];
 async function main() {
   const metrics = { correctFixes: 0, cleanWithFindings: 0, invalid: 0, errors: 0 };
   const timings = [];

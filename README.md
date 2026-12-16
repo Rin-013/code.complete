@@ -4,7 +4,7 @@
 
 Code.Complete is a VS Code proofreader. It flags potential bugs in Problems, explains each finding and offers a one-line Quick Fix. You review the change before it touches your file.
 
-## Try the prototype
+## Get started
 
 1. In VS Code 1.95 or later, run **Extensions: Install from VSIX…** and select the package. For development, follow the build steps below.
 2. Start a trusted Ollama server that supports structured JSON output. For the tested configuration, run `ollama pull qwen2.5-coder:3b` and use `qwen2.5-coder:3b` as the model. In User Settings, set **Code Complete › Model** to the exact name from `ollama list`. The default endpoint is `http://127.0.0.1:11434`.
@@ -20,6 +20,14 @@ Code.Complete is a VS Code proofreader. It flags potential bugs in Problems, exp
 
 The status bar shows progress and results. Click while waiting or reviewing to cancel. **Code.Complete: Clear Suggestions** removes findings for the active document. If an automatic review fails, run a manual review for the error message.
 
+## Review and personalize
+
+Open **Explorer → Code.Complete** to see the active file’s findings. Select a line to preview the explanation and correction. The close icon or **Dismiss suggestion** Quick Fix removes only that finding for this review. Canceling a preview leaves it available. Changes to the document invalidate the review.
+
+**Language preferences.** Enable `codeComplete.memory` in User Settings. Open a source file and run **Code.Complete: Language Preferences and Feedback**. Choose standard, concise explanations, examples for learning or minimal edits. The picker shows accepted and dismissed counts for the current language in this workspace. After at least three dismissals and more dismissals than acceptances, reviews request concrete counterexamples. Use **Code.Complete: Reset Workspace Memory** to erase profiles even when memory is disabled.
+
+**Single-line completion.** Enable `codeComplete.completion` and VS Code inline suggestions. In a saved file, place one cursor at the end of a line and run **Code.Complete: Complete Current Line**. Check the proposed text before accepting with Tab or dismissing with Escape. This command requires a loopback server. It never runs automatically. It uses up to 20 lines and 2,000 UTF-16 units before the cursor, and proposes up to 240 units.
+
 ## Options
 
 - **Automatic review** is off by default. Enable `codeComplete.autoReview` for file-backed documents on a loopback provider. This application setting affects all trusted windows. After edits, the extension waits `codeComplete.delayMs` (default 1,500 ms) and spaces automatic requests at least five seconds apart. Each automatic review covers the first change in the latest edit event and up to 40 lines on either side. The status bar shows the range for partial results. Untitled buffers require manual review.
@@ -27,17 +35,19 @@ The status bar shows progress and results. Click while waiting or reviewing to c
 - **OpenAI-compatible servers** use `codeComplete.provider` set to `openai`. Set the base endpoint including any required path such as `/v1`. The extension appends `/chat/completions`. For non-loopback servers enable `codeComplete.allowRemote` and use HTTPS. Remote reviews are manual only.
 - **Credentials** are optional. Configure the endpoint first, then run **Code.Complete: Set API Key**. Re-enter keys from the earlier prototype. Keys are now specific to the endpoint. Enter an empty value to remove the current key.
 
-Manual requests include the entire active buffer. Both modes include unsaved edits. Review the [privacy notes](PRIVACY.md) before enabling automatic or remote access. Review inputs above 20,000 UTF-16 units are skipped. Models can miss bugs or suggest incorrect fixes. There is no repository indexing, autonomous editing or learned style.
+Manual requests include the entire active buffer. Both modes include unsaved edits. Review the [privacy notes](PRIVACY.md) before enabling automatic or remote access. Review inputs above 20,000 UTF-16 units are skipped. Models can miss bugs or suggest incorrect fixes. The extension performs no repository indexing or autonomous edits.
 
 ## Development
 
 Use Node.js 22 and run `npm ci` followed by `npm test`. Tests compile TypeScript and exercise validation, approval, scheduling and provider handling. Press F5 in VS Code to launch the development host.
 
-After compilation, run `node scripts/smoke.cjs "/path/to/VS Code executable"` with the desktop application's actual executable (on macOS, the binary under `Contents/MacOS/Electron`). The smoke test uses a temporary profile and a synthetic loopback server. It checks editor integration independently of model quality.
+Run `npm run smoke` to fetch a temporary test editor, or use `npm run smoke -- "/path/to/VS Code executable"` with the desktop application's actual executable (on macOS, the binary under `Contents/MacOS/Electron`). The smoke test uses a temporary profile and a synthetic loopback server. It checks editor integration independently of model quality.
 
 To include a real synthetic Python correction in the smoke test, set `CC_TEST_MODEL=qwen2.5-coder:3b` and optionally `CC_TEST_URL` to your loopback endpoint. The test simulates the confirmation response because the extension test host blocks native dialogs.
 
 Run `npm run benchmark` for five synthetic bug examples paired with five correct controls. The optional arguments after `--` are the model and loopback URL. On an Apple M2 with Qwen2.5 Coder 3B, one warm run matched three of five expected replacements, flagged zero of five controls and averaged 567 ms per request. It missed a reversed comparison and swapped arguments despite receiving the signature. These development examples were used while tuning the prompt. They do not estimate general accuracy.
+
+For a separate 20-case set run `npm run benchmark -- qwen2.5-coder:3b http://127.0.0.1:11434 validation`. In the first run on the same Mac, the model matched eight of ten expected fixes, flagged two of ten correct controls and averaged 942 ms. It incorrectly proposed changing a first-element lookup to the second element. Always inspect replacements and run your project tests.
 
 To build a local installer, run `npx @vscode/vsce@3 package --no-dependencies`. The extension has no runtime npm dependencies.
 

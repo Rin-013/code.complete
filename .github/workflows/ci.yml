@@ -17,7 +17,13 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
-      - if: runner.os == 'Linux'
-        run: xvfb-run -a npm run smoke
+      # Install the official Debian package so Chromium's sandbox helper has
+      # the permissions missing from the unpacked test archive on Ubuntu.
+      - name: Run Linux editor tests
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL --retry 3 https://update.code.visualstudio.com/1.95.3/linux-deb-x64/stable -o "$RUNNER_TEMP/code.deb"
+          sudo dpkg -i "$RUNNER_TEMP/code.deb"
+          xvfb-run -a npm run smoke -- /usr/share/code/code
       - if: runner.os != 'Linux'
         run: npm run smoke
